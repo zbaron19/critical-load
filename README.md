@@ -15,11 +15,15 @@ progress on the device and works offline once loaded.
 
 **Option A — GitHub Pages (recommended):**
 1. In this repo on GitHub: Settings → Pages → Source: "Deploy from a branch",
-   pick the branch the game lives on, folder `/ (root)`, Save.
-2. After it builds, open `https://zbaron19.github.io/critical-load/`
+   pick the branch this folder lives on, folder `/ (root)`, Save.
+2. After it builds, open `https://zbaron19.github.io/project/critical-load/`
    on your iPhone in Safari.
 3. Tap the Share button → **Add to Home Screen**. It installs with its own
    icon and runs full-screen like a native app.
+
+Note: Pages publishes the whole branch, so anything else in the repo root
+becomes public too. If you'd rather not, move this folder to its own repo or
+a `/docs` folder first.
 
 **Option B — any static host:** drop this folder on Netlify, Vercel, or any
 web server. No build step.
@@ -38,6 +42,17 @@ open `http://localhost:8000`.
 - **Quiz** draws recall rounds from episodes you've completed.
 - **Glossary** collects your banked term cards.
 - Grades persist per episode (best kept). Reset lives on the home screen.
+
+## 3D walkthrough
+
+The Walk and Teardown phases play inside a stylized low-poly 3D model of the
+Helios campus (Three.js, vendored locally — still fully offline). As Dee
+explains each system the camera flies to the real equipment: substation yard,
+MV switchgear, generator yard, UPS gallery, data hall, chiller plant, cooling
+towers, meet-me room, and the NOC. The zone under discussion pulses; drag to
+look around. A `2D` button in the viewport corner switches back to text-only
+mode (remembered per device), and devices without WebGL fall back
+automatically.
 
 ## Live AI sparring (optional)
 
