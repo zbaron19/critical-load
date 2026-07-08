@@ -12,8 +12,28 @@ window.CLAPI = (function () {
     { id: 'claude-haiku-4-5', label: 'Haiku 4.5 — fastest replies, lowest cost' }
   ];
 
-  function getKey() { try { return localStorage.getItem(KEY_K) || ''; } catch (e) { return ''; } }
-  function setKey(k) { try { if (k) localStorage.setItem(KEY_K, k); else localStorage.removeItem(KEY_K); } catch (e) {} }
+  // A key entered in session-only mode lives here and dies with the tab —
+  // it is never written to disk. On shared or firm-managed machines this is
+  // the right mode.
+  var memKey = '';
+
+  function getKey() {
+    if (memKey) return memKey;
+    try { return localStorage.getItem(KEY_K) || ''; } catch (e) { return ''; }
+  }
+  function setKey(k, remember) {
+    memKey = '';
+    try { localStorage.removeItem(KEY_K); } catch (e) {}
+    if (!k) return;
+    if (remember) {
+      try { localStorage.setItem(KEY_K, k); } catch (e) { memKey = k; }
+    } else {
+      memKey = k;
+    }
+  }
+  function isRemembered() {
+    try { return !!localStorage.getItem(KEY_K); } catch (e) { return false; }
+  }
   function getModel() { try { return localStorage.getItem(MODEL_K) || DEFAULT_MODEL; } catch (e) { return DEFAULT_MODEL; } }
   function setModel(m) { try { localStorage.setItem(MODEL_K, m); } catch (e) {} }
 
@@ -124,7 +144,7 @@ window.CLAPI = (function () {
   }
 
   return {
-    getKey: getKey, setKey: setKey,
+    getKey: getKey, setKey: setKey, isRemembered: isRemembered,
     getModel: getModel, setModel: setModel,
     MODELS: MODELS,
     sparTurn: sparTurn, test: test

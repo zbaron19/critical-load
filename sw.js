@@ -1,5 +1,5 @@
 /* Critical Load — offline cache */
-var CACHE = 'critical-load-v3';
+var CACHE = 'critical-load-v4';
 var ASSETS = [
   './',
   './index.html',

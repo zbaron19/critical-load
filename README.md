@@ -54,6 +54,21 @@ look around. A `2D` button in the viewport corner switches back to text-only
 mode (remembered per device), and devices without WebGL fall back
 automatically.
 
+## Progress backup
+
+Grades, quiz history, and banked terms live on the device. The home screen has
+**Export progress** (downloads a small JSON file) and **Import progress**
+(restores it on a new phone or after a browser cleanup). The app also asks the
+browser for persistent storage so cleanup sweeps don't evict it.
+
+## What this is (and isn't)
+
+Critical Load is an educational simulation. Helios, Ironvale, and every
+clause, party, and war story are invented. Nothing in it is legal,
+engineering, or professional advice; playing it creates no attorney-client
+relationship; and AI-graded spars can be wrong — verify anything you plan to
+rely on against primary sources.
+
 ## Live AI sparring (optional)
 
 Tap **Spar AI** on the home screen and enter your Anthropic API key to make

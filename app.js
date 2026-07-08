@@ -9,6 +9,13 @@
   var state = load();
   var app = document.getElementById('app');
 
+  // Ask the browser not to evict our storage on cleanup sweeps. Grades and
+  // banked terms are months-long state; losing them to a cache purge is the
+  // one unforgivable bug in an offline app.
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  } catch (e) {}
+
   function load() {
     try {
       var raw = localStorage.getItem(STORE_KEY);
@@ -18,6 +25,45 @@
   }
   function save() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------- progress backup ---------- */
+  function exportProgress() {
+    var payload = JSON.stringify({ app: 'critical-load', v: 1, exported: new Date().toISOString(), state: state }, null, 2);
+    var blob = new Blob([payload], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'critical-load-progress.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+  function importProgress(onDone) {
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.onchange = function () {
+      var f = input.files && input.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var data = JSON.parse(reader.result);
+          var s = data && data.app === 'critical-load' ? data.state : data;
+          if (!s || typeof s !== 'object' || typeof s.done !== 'object' || typeof s.quiz !== 'object') {
+            throw new Error('not a progress file');
+          }
+          state = { done: s.done || {}, quiz: { asked: s.quiz.asked || 0, correct: s.quiz.correct || 0 } };
+          save();
+          onDone(true);
+        } catch (e) {
+          onDone(false);
+        }
+      };
+      reader.readAsText(f);
+    };
+    input.click();
   }
 
   function el(tag, cls, html) {
@@ -125,6 +171,26 @@
       list.appendChild(card);
     });
     app.appendChild(list);
+
+    var foot = el('div', 'home-foot');
+    var links = el('div', 'foot-links');
+    var ex = el('button', 'foot-link', 'Export progress');
+    ex.onclick = exportProgress;
+    var im = el('button', 'foot-link', 'Import progress');
+    im.onclick = function () {
+      importProgress(function (ok) {
+        if (!ok) alert('That file didn’t look like a Critical Load progress export.');
+        renderHome();
+      });
+    };
+    links.appendChild(ex);
+    links.appendChild(im);
+    foot.appendChild(links);
+    foot.appendChild(el('div', 'foot-disclaimer',
+      'Critical Load is an educational simulation. Helios, Ironvale, and every clause, party, and war story in it are invented. ' +
+      'Nothing here is legal, engineering, or professional advice, and playing it creates no attorney-client relationship. ' +
+      'AI-graded spars can be wrong — verify anything you plan to rely on against primary sources.'));
+    app.appendChild(foot);
   }
 
   /* ================= EPISODE PLAYER ================= */
@@ -274,6 +340,7 @@
       scene.appendChild(el('p', null, '“' + ep.spar.marcus + '”'));
       if (liveSparReady()) {
         scene.appendChild(el('p', 'muted', 'Live spar: respond in your own words. Marcus argues back. Graded straight, no curve.'));
+        scene.appendChild(el('p', 'spar-disclaimer', 'Marcus and the grader are AI. The grading is a training signal, not advice — it can be wrong, and it is not a substitute for your own judgment on a real deal.'));
         app.appendChild(scene);
         renderLiveSpar(run);
       } else {
@@ -503,8 +570,8 @@
     clear();
     app.appendChild(header('Spar AI', 'Live free-text sparring against Marcus', renderHome));
     var scene = el('div', 'scene');
-    scene.appendChild(el('p', null, 'With an Anthropic API key, THE SPAR becomes live: you argue in your own words, Marcus argues back, and Claude grades the exchange. Without a key, spars use the scripted multiple-choice mode.'));
-    scene.appendChild(el('p', 'muted', 'Your key is stored only on this device and sent only to api.anthropic.com. A spar costs a few cents at most. Get a key at console.anthropic.com.'));
+    scene.appendChild(el('p', null, 'With an Anthropic API key, THE SPAR becomes live: you argue in your own words, Marcus argues back, and Claude grades the exchange. Without a key, spars use the scripted multiple-choice mode — the full game works without ever setting this up.'));
+    scene.appendChild(el('p', 'muted', 'An API key is a paid credential tied to your own Anthropic account (console.anthropic.com). It is sent only to api.anthropic.com — there is no server in between — and a spar costs a few cents at most. Treat it like a credit card number: don’t use a key you share with anyone, and on a shared or firm-managed machine use “this session only” below, which keeps the key in memory and forgets it when the tab closes.'));
     app.appendChild(scene);
 
     var wrap = el('div', 'choices');
@@ -523,6 +590,14 @@
     });
     wrap.appendChild(sel);
 
+    var rememberRow = el('label', 'settings-check');
+    var remember = el('input');
+    remember.type = 'checkbox';
+    remember.checked = window.CLAPI ? window.CLAPI.isRemembered() : false;
+    rememberRow.appendChild(remember);
+    rememberRow.appendChild(document.createTextNode(' Remember key on this device (uncheck for this session only)'));
+    wrap.appendChild(rememberRow);
+
     var status = el('div', 'settings-status');
     wrap.appendChild(status);
     app.appendChild(wrap);
@@ -530,7 +605,7 @@
     var row = el('div', 'btn-row');
     var saveBtn = el('button', 'btn', 'Save & test connection');
     saveBtn.onclick = function () {
-      window.CLAPI.setKey(input.value.trim());
+      window.CLAPI.setKey(input.value.trim(), remember.checked);
       window.CLAPI.setModel(sel.value);
       if (!input.value.trim()) {
         status.textContent = 'Key cleared. Spars will use scripted mode.';
